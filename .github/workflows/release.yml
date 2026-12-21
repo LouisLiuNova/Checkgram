@@ -26,12 +26,28 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --dev
 
-      - name: Quality checks
+      - name: Backend quality checks
         run: |
           uv run ruff check .
           uv run ruff format --check .
           uv run mypy
           uv run pytest
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Frontend quality and PWA build
+        working-directory: web
+        env:
+          NUXT_TELEMETRY_DISABLED: "1"
+        run: |
+          bun install --frozen-lockfile
+          bunx nuxt prepare
+          bun run typecheck
+          bun run generate
+          test -f .output/public/index.html
+          test -f .output/public/manifest.webmanifest
+          test -f .output/public/sw.js
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -46,8 +62,15 @@ jobs:
           cache-from: type=gha,scope=release
           cache-to: type=gha,mode=max,scope=release
 
-      - name: Validate Compose configuration
-        run: docker compose -f compose.yaml config --quiet
+      - name: Validate Compose and Caddyfile
+        run: |
+          docker compose -f compose.yaml config --quiet
+          CHECKGRAM_DOMAIN=example.com ACME_EMAIL=admin@example.com docker compose -f compose.yaml -f compose.caddy.yaml config --quiet
+          docker run --rm \
+            -e CHECKGRAM_DOMAIN=example.com \
+            -e ACME_EMAIL=admin@example.com \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
 
   publish:
     runs-on: ubuntu-latest

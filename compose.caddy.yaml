@@ -1,0 +1,41 @@
+services:
+  checkgram:
+    environment:
+      - CHECKGRAM_BEHIND_PROXY=true
+      - CHECKGRAM_PUBLIC_URL=https://${CHECKGRAM_DOMAIN:?CHECKGRAM_DOMAIN is required}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      checkgram:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - CHECKGRAM_DOMAIN=${CHECKGRAM_DOMAIN:?CHECKGRAM_DOMAIN is required}
+      - ACME_EMAIL=${ACME_EMAIL:?ACME_EMAIL is required}
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: volume
+        source: caddy-data
+        target: /data
+      - type: volume
+        source: caddy-config
+        target: /config
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  caddy-data:
+  caddy-config:

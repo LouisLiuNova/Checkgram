@@ -1,6 +1,18 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.13-slim AS builder
+FROM oven/bun:1-slim AS web-builder
+
+WORKDIR /web
+
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+
+COPY web ./
+ENV NUXT_TELEMETRY_DISABLED=1
+RUN bun run generate
+
+
+FROM python:3.13-slim AS py-builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.9.24 /uv /uvx /bin/
 
@@ -24,7 +36,8 @@ RUN groupadd --system --gid 10001 checkgram \
     && mkdir --mode=0700 /data \
     && chown 10001:10001 /data
 
-COPY --from=builder --chown=10001:10001 /app/.venv /app/.venv
+COPY --from=py-builder --chown=10001:10001 /app/.venv /app/.venv
+COPY --from=web-builder --chown=10001:10001 /web/.output/public /app/web-dist
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
@@ -33,5 +46,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
 USER 10001:10001
 WORKDIR /app
 
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=3)"]
+
 ENTRYPOINT ["checkgram"]
-CMD ["serve", "--config", "/app/config.toml", "--data-dir", "/data"]
+CMD ["web", "--host", "0.0.0.0", "--port", "8080", "--data-dir", "/data", "--static-dir", "/app/web-dist"]

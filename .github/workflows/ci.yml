@@ -38,9 +38,43 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+  web-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Prepare Nuxt types
+        env:
+          NUXT_TELEMETRY_DISABLED: "1"
+        run: bunx nuxt prepare
+
+      - name: Type check frontend
+        run: bun run typecheck
+
+      - name: Generate static PWA
+        env:
+          NUXT_TELEMETRY_DISABLED: "1"
+        run: bun run generate
+
+      - name: Verify PWA outputs
+        run: |
+          test -f .output/public/index.html
+          test -f .output/public/manifest.webmanifest
+          test -f .output/public/sw.js
+
   image:
     runs-on: ubuntu-latest
-    needs: quality
+    needs: [quality, web-quality]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -57,5 +91,15 @@ jobs:
           cache-from: type=gha,scope=ci
           cache-to: type=gha,mode=max,scope=ci
 
-      - name: Validate Compose configuration
-        run: docker compose -f compose.yaml config --quiet
+      - name: Validate Compose configurations
+        run: |
+          docker compose -f compose.yaml config --quiet
+          CHECKGRAM_DOMAIN=example.com ACME_EMAIL=admin@example.com docker compose -f compose.yaml -f compose.caddy.yaml config --quiet
+
+      - name: Validate Caddyfile
+        run: |
+          docker run --rm \
+            -e CHECKGRAM_DOMAIN=example.com \
+            -e ACME_EMAIL=admin@example.com \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
