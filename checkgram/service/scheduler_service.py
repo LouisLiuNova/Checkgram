@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from telethon import TelegramClient
 
@@ -269,11 +270,28 @@ class SchedulerService:
                 (item for item in candidates if item[0] <= current),
                 key=lambda item: (item[0], item[1].id),
             )
-            for _, record, wf in due_items:
+            for due_at, record, wf in due_items:
                 if self._stop_requested:
                     return
                 if self._wake_event.is_set():
-                    break
+                    latest_record = self.repo.get_workflow(record.id)
+                    if latest_record is None or not latest_record.enabled:
+                        continue
+                    latest_settings = self.repo.get_settings()
+                    try:
+                        latest_wf = workflow_record_to_config(
+                            latest_record,
+                            default_timeout=latest_settings.step_timeout,
+                            timezone=latest_settings.timezone,
+                        )
+                    except ConfigError:
+                        continue
+                    scheduled_local = due_at.astimezone(ZoneInfo(latest_settings.timezone))
+                    allowed_slots = {(t.hour, t.minute) for t in latest_wf.times}
+                    if (scheduled_local.hour, scheduled_local.minute) not in allowed_slots:
+                        continue
+                    record = latest_record
+                    wf = latest_wf
                 await self._execute_workflow(
                     record=record,
                     workflow=wf,

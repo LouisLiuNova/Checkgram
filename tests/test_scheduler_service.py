@@ -146,3 +146,90 @@ def test_scheduler_idles_with_zero_workflows(tmp_path: Path) -> None:
         await scheduler.stop()
 
     asyncio.run(scenario())
+
+
+def test_scheduler_keeps_remaining_due_workflows_on_wake(tmp_path: Path) -> None:
+    now_box = [datetime(2026, 12, 21, 6, 59, 59, 950_000, tzinfo=UTC)]
+    executed: list[str] = []
+    manual_id_box: list[str] = []
+
+    engine = create_db_engine(tmp_path)
+    init_db(engine)
+    repo = DatabaseRepository(engine)
+    repo.update_settings(
+        timezone="UTC",
+        step_timeout=30,
+        run_retention_days=90,
+        run_retention_max=5000,
+    )
+    box = SecretBox.from_env_or_data_dir(tmp_path, environment={})
+    creds = CredentialsService(
+        repo,
+        box,
+        environment={"TELEGRAM_API_ID": "12345", "TELEGRAM_API_HASH": "test-hash"},
+    )
+    bus = EventBus()
+    scheduler: SchedulerService
+
+    async def runner(
+        _cfg: Config,
+        wf: WorkflowConfig,
+        _data_dir: Path,
+        _creds: ApiCredentials,
+        _on_event: RoundEventObserver | None,
+    ) -> RoundResult:
+        executed.append(wf.id)
+        if len(executed) == 1:
+            # Advance past 07:00, disable wf-c, notify config change, and enqueue manual run.
+            now_box[0] = datetime(2026, 12, 21, 7, 0, 10, tzinfo=UTC)
+            repo.toggle_workflow("wf-c", False)
+            scheduler.notify_config_changed()
+            queued = scheduler.enqueue_manual_run("wf-a")
+            manual_id_box.append(str(queued["run_id"]))
+        return RoundResult(
+            outcome=WorkflowOutcome(status="success", reason="success", step_id="s1"),
+            attempts=1,
+        )
+
+    scheduler = SchedulerService(
+        repo=repo,
+        credentials_service=creds,
+        event_bus=bus,
+        data_dir=tmp_path,
+        clock=lambda: now_box[0],
+        round_runner=runner,
+    )
+
+    for wf_id in ("wf-a", "wf-b", "wf-c"):
+        repo.upsert_workflow(
+            workflow_id=wf_id,
+            name=wf_id,
+            description="",
+            account_id="primary",
+            target="@demo_bot",
+            enabled=True,
+            times=["07:00"],
+            steps=[{"id": "s1", "type": "send", "text": "/start", "next": "success"}],
+        )
+
+    async def scenario() -> None:
+        scheduler.start()
+        # Let the loop compute 07:00:00 and enter its short sleep before moving the fake clock.
+        await asyncio.sleep(0.01)
+        now_box[0] = datetime(2026, 12, 21, 7, 0, 0, tzinfo=UTC)
+        for _ in range(100):
+            if manual_id_box:
+                detail = repo.get_run_with_events(manual_id_box[0])
+                if detail is not None and detail[0].status == "success":
+                    break
+            await asyncio.sleep(0.02)
+        await scheduler.stop()
+
+        assert executed == ["wf-a", "wf-b", "wf-a"]
+        assert manual_id_box
+        manual_detail = repo.get_run_with_events(manual_id_box[0])
+        assert manual_detail is not None
+        assert manual_detail[0].status == "success"
+        assert manual_detail[0].trigger_type == "manual"
+
+    asyncio.run(scenario())
