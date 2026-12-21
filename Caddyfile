@@ -1,0 +1,25 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$CHECKGRAM_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	request_body {
+		max_size 2MB
+	}
+
+	handle /api/v1/events/* {
+		reverse_proxy checkgram:8080 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		encode zstd gzip
+		reverse_proxy checkgram:8080
+	}
+}

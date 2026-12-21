@@ -1,4 +1,6 @@
-# Edit this file for your workflows. Create each referenced account with:
+# 示例 TOML 配置：既可用于原生 CLI（validate / run / serve），
+# 也可在 Web 面板导入或在 /setup 初始化时一键迁移。
+# 若使用 CLI 模式，先为引用到的账号完成认证：
 # uv run checkgram auth <account-id> --data-dir ./data
 
 [app]

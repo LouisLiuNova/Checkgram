@@ -13,6 +13,14 @@ config.toml
 data
 *.session
 *.session-journal
+*.db
+*.db-wal
+*.db-shm
+.master.key
 *.log
 coverage.xml
 htmlcov
+web/node_modules
+web/.nuxt
+web/.output
+web/.nitro

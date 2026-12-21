@@ -14,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -102,6 +102,14 @@ ipython_config.py
 data/
 *.session
 *.session-journal
+*.db
+*.db-wal
+*.db-shm
+.master.key
+web/node_modules/
+web/.nuxt/
+web/.output/
+web/.nitro/
 
 # poetry
 #   Similar to Pipfile.lock, it is generally recommended to include poetry.lock in version control.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from time import monotonic
@@ -75,6 +75,21 @@ class WorkflowGateway(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class StepObservation:
+    """Redacted step transition snapshot emitted to optional runtime observers."""
+
+    step_id: str
+    action: str
+    result: str
+    event_kind: EventKind | None
+    level: str
+    message: str
+
+
+StepObserver = Callable[[StepObservation], None]
+
+
+@dataclass(frozen=True, slots=True)
 class WorkflowOutcome:
     status: Literal["success", "failure"]
     reason: str
@@ -99,19 +114,49 @@ async def run_workflow(
     attempt_started_at: datetime | None = None,
     deadline: float | None = None,
     account_alias: str = "-",
+    on_event: StepObserver | None = None,
 ) -> WorkflowOutcome:
     """Execute one attempt and stop at a terminal target or the supplied deadline."""
     started_at = attempt_started_at or datetime.now(UTC)
     step_indexes = {step.id: index for index, step in enumerate(workflow.steps)}
     current_step_id = workflow.steps[0].id
     last_reply: Reply | None = None
-    while True:
-        step = workflow.steps[step_indexes[current_step_id]]
+
+    def _emit(
+        *,
+        step_id: str,
+        action: str,
+        result: str,
+        message: str,
+        event_kind: EventKind | None = None,
+        level: str = "INFO",
+    ) -> None:
         log_event(
+            level=level,
             workflow=workflow.id,
             account=account_alias,
             attempt=attempt_id,
-            step=step.id,
+            step=step_id,
+            action=action,
+            result=result,
+            message=message,
+        )
+        if on_event is not None:
+            on_event(
+                StepObservation(
+                    step_id=step_id,
+                    action=action,
+                    result=result,
+                    event_kind=event_kind,
+                    level=level,
+                    message=message,
+                )
+            )
+
+    while True:
+        step = workflow.steps[step_indexes[current_step_id]]
+        _emit(
+            step_id=step.id,
             action=step.type,
             result="started",
             message="step started",
@@ -133,24 +178,21 @@ async def run_workflow(
                 next_target = step.timeout_next
                 last_reply = None
                 event_kind = None
-                log_event(
-                    workflow=workflow.id,
-                    account=account_alias,
-                    attempt=attempt_id,
-                    step=step.id,
+                _emit(
+                    step_id=step.id,
                     action=step.type,
                     result="timeout_next",
                     message="step followed timeout branch",
+                    level="WARNING",
                 )
             else:
-                log_event(
-                    workflow=workflow.id,
-                    account=account_alias,
-                    attempt=attempt_id,
-                    step=step.id,
+                _emit(
+                    step_id=step.id,
                     action=step.type,
                     result=exc.reason,
+                    event_kind=exc.event_kind,
                     message="step failed",
+                    level="ERROR",
                 )
                 return WorkflowOutcome(
                     status="failure",
@@ -159,14 +201,13 @@ async def run_workflow(
                     event_kind=exc.event_kind,
                 )
         if next_target in {"success", "failure"}:
-            log_event(
-                workflow=workflow.id,
-                account=account_alias,
-                attempt=attempt_id,
-                step=step.id,
+            _emit(
+                step_id=step.id,
                 action=step.type,
                 result=next_target,
+                event_kind=event_kind,
                 message="workflow finished",
+                level="INFO" if next_target == "success" else "ERROR",
             )
             return WorkflowOutcome(
                 status=cast(Literal["success", "failure"], next_target),
@@ -174,6 +215,13 @@ async def run_workflow(
                 step_id=step.id,
                 event_kind=event_kind,
             )
+        _emit(
+            step_id=step.id,
+            action=step.type,
+            result="step_ok",
+            event_kind=event_kind,
+            message=f"step transitioned to {next_target}",
+        )
         current_step_id = next_target
 
 

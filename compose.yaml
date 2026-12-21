@@ -3,29 +3,51 @@ services:
     build:
       context: .
     image: ghcr.io/louisliunova/checkgram:${CHECKGRAM_IMAGE_TAG:-local}
-    command: ["serve", "--config", "/app/config.toml", "--data-dir", "/data"]
+    command:
+      - web
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --data-dir
+      - /data
+      - --static-dir
+      - /app/web-dist
+    ports:
+      - "127.0.0.1:${CHECKGRAM_PORT:-58080}:8080"
     environment:
       - TELEGRAM_API_ID
       - TELEGRAM_API_HASH
+      - CHECKGRAM_SECRET_KEY
+      - CHECKGRAM_SETUP_TOKEN
+      - CHECKGRAM_ADMIN_USERNAME
+      - CHECKGRAM_ADMIN_PASSWORD
+      - CHECKGRAM_PUBLIC_URL
+      - CHECKGRAM_BEHIND_PROXY
+      - CHECKGRAM_TRUSTED_PROXIES
     volumes:
-      - type: bind
-        source: ./config.toml
-        target: /app/config.toml
-        read_only: true
-        bind:
-          create_host_path: false
       - type: volume
         source: checkgram-data
         target: /data
     read_only: true
     tmpfs:
-      - /tmp:rw,noexec,nosuid,size=16m
+      - /tmp:rw,noexec,nosuid,size=32m
     restart: unless-stopped
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 256m
+    mem_limit: 384m
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health', timeout=3)
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     logging:
       driver: json-file
       options:

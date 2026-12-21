@@ -53,6 +53,22 @@ def build_parser() -> argparse.ArgumentParser:
     serve = subparsers.add_parser("serve", help="wait for and run scheduled workflows")
     serve.add_argument("--config", type=Path, default=Path("config.toml"))
     serve.add_argument("--data-dir", type=Path, default=Path("/data"))
+    web = subparsers.add_parser("web", help="start the self-hosted Web panel and scheduler")
+    web.add_argument("--host", default="0.0.0.0", help="listen host (default: 0.0.0.0)")
+    web.add_argument("--port", type=int, default=8080, help="listen port (default: 8080)")
+    web.add_argument("--data-dir", type=Path, default=Path("/data"))
+    web.add_argument(
+        "--static-dir",
+        type=Path,
+        default=None,
+        help="directory containing generated static Web assets",
+    )
+    web.add_argument(
+        "--import-config",
+        type=Path,
+        default=None,
+        help="optional legacy TOML config path to import when database has no workflows",
+    )
     return parser
 
 
@@ -138,6 +154,26 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (AuthError, ConfigError, LockBusyError, SchedulerError, OSError) as exc:
             print(f"command failed: {exc}", file=sys.stderr)
+            return 1
+    if args.command == "web":
+        try:
+            import uvicorn
+
+            from .web.app import WebAppConfig, create_app
+
+            app_config = WebAppConfig.from_env(
+                data_dir=args.data_dir,
+                static_dir=args.static_dir,
+                legacy_config_path=args.import_config,
+                auto_import_config=args.import_config is not None,
+            )
+            app = create_app(app_config)
+            uvicorn.run(app, host=args.host, port=args.port, proxy_headers=False)
+            return 0
+        except KeyboardInterrupt:
+            return 0
+        except (AuthError, ConfigError, LockBusyError, OSError) as exc:
+            print(f"web server failed: {exc}", file=sys.stderr)
             return 1
     return 2
 
