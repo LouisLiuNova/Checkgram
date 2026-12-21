@@ -12,7 +12,12 @@ from checkgram.auth import SessionStore
 from checkgram.db import DatabaseRepository, create_db_engine, init_db
 from checkgram.errors import AuthError
 from checkgram.security import SecretBox
-from checkgram.service import AuthFlowConflictError, CredentialsService, TelegramAuthManager
+from checkgram.service import (
+    AuthFlowConflictError,
+    AuthFlowNotFoundError,
+    CredentialsService,
+    TelegramAuthManager,
+)
 
 
 class FakeSession:
@@ -209,5 +214,43 @@ def test_import_session_rejects_malformed_string_session(tmp_path: Path) -> None
         )
         with pytest.raises(AuthError, match="格式无效"):
             await manager.import_session(account_id="bad", string_session="not-a-valid-session")
+
+    asyncio.run(scenario())
+
+
+def test_expired_auth_flow_disconnects_client(tmp_path: Path) -> None:
+    created: list[FakeClient] = []
+
+    def factory(session: Any, api_id: int, api_hash: str) -> FakeClient:
+        client = FakeClient(session, api_id, api_hash)
+        created.append(client)
+        return client
+
+    async def scenario() -> None:
+        engine = create_db_engine(tmp_path)
+        init_db(engine)
+        repo = DatabaseRepository(engine)
+        box = SecretBox.from_env_or_data_dir(tmp_path, environment={})
+        creds = CredentialsService(
+            repo,
+            box,
+            environment={"TELEGRAM_API_ID": "12345", "TELEGRAM_API_HASH": "secret-api-hash"},
+        )
+        manager = TelegramAuthManager(
+            repo=repo,
+            credentials_service=creds,
+            data_dir=tmp_path,
+            client_factory=factory,
+            session_parser=lambda raw: raw,
+            flow_ttl_seconds=0.01,
+        )
+        started = await manager.start_login(account_id="expiring", phone="+8613800138001")
+        assert len(created) == 1
+        assert created[0].connected is True
+
+        await asyncio.sleep(0.03)
+        with pytest.raises(AuthFlowNotFoundError):
+            await manager.verify_code(started["flow_id"], "12345")
+        assert created[0].connected is False
 
     asyncio.run(scenario())

@@ -157,7 +157,7 @@ class TelegramAuthManager:
         }
 
     async def verify_code(self, flow_id: str, code: str) -> dict[str, Any]:
-        flow = self._require_flow(flow_id, expected_stage="awaiting_code")
+        flow = await self._require_flow(flow_id, expected_stage="awaiting_code")
         cleaned_code = code.strip()
         if not cleaned_code:
             raise AuthError("验证码不能为空")
@@ -178,7 +178,7 @@ class TelegramAuthManager:
         return await self._finalize_flow(flow)
 
     async def verify_password(self, flow_id: str, password: str) -> dict[str, Any]:
-        flow = self._require_flow(flow_id, expected_stage="awaiting_password")
+        flow = await self._require_flow(flow_id, expected_stage="awaiting_password")
         if not password:
             raise AuthError("2FA 密码不能为空")
         register_secrets((password,))
@@ -409,11 +409,12 @@ class TelegramAuthManager:
             finally:
                 await _safe_disconnect(client)
 
-    def _require_flow(self, flow_id: str, *, expected_stage: str) -> _AuthFlowState:
+    async def _require_flow(self, flow_id: str, *, expected_stage: str) -> _AuthFlowState:
         flow = self._flows.get(flow_id)
         if flow is None or monotonic() > flow.expires_at:
             if flow is not None:
                 self._flows.pop(flow_id, None)
+                await _safe_disconnect(flow.client)
             raise AuthFlowNotFoundError("认证会话不存在或已过期，请重新发起")
         if flow.stage != expected_stage:
             raise AuthFlowConflictError(f"当前认证步骤不匹配（期望 {expected_stage}）")
@@ -428,16 +429,17 @@ class TelegramAuthManager:
             session = flow.client.session.save()
             if not isinstance(session, str) or not session:
                 raise AuthError("Telegram 返回了空的会话")
-            self.store.write(flow.account_id, session)
-            now = utc_now()
-            account = self.repo.upsert_account(
-                flow.account_id,
-                display_name=flow.display_name,
-                identity_label=identity,
-                session_status="ready",
-                last_verified_at=now,
-                update_last_verified=True,
-            )
+            with self._acquire_account_lock_nonblocking(flow.account_id):
+                self.store.write(flow.account_id, session)
+                now = utc_now()
+                account = self.repo.upsert_account(
+                    flow.account_id,
+                    display_name=flow.display_name,
+                    identity_label=identity,
+                    session_status="ready",
+                    last_verified_at=now,
+                    update_last_verified=True,
+                )
             return {
                 "flow_id": flow.flow_id,
                 "account_id": account.id,
