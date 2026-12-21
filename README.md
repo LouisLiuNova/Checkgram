@@ -150,6 +150,7 @@ docker run --rm \
 
 ## 文档索引
 
+- [v2.0.0 发布说明](docs/releases/v2.0.0.md)
 - [TOML 配置参考](docs/configuration.md)
 - [v2.0 升级与回滚手册](docs/upgrade-v2.md)
 - [开发指南（架构、环境变量、CLI 与 API）](docs/development.md)
