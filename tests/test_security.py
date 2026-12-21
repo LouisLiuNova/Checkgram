@@ -5,6 +5,7 @@ from pathlib import Path
 import pyotp
 import pytest
 
+from checkgram.logging import redact_text
 from checkgram.security import (
     CryptoError,
     SecretBox,
@@ -44,6 +45,10 @@ def test_password_hashing_and_session_tokens() -> None:
     hashed = hash_password("correct-horse-battery")
     assert verify_password("correct-horse-battery", hashed)
     assert not verify_password("wrong-password", hashed)
+    assert not verify_password("q", hashed)
+    assert redact_text("quartz correct-horse-battery wrong-password") == (
+        "quartz correct-horse-battery wrong-password"
+    )
 
     with pytest.raises(ValueError):
         hash_password("short")

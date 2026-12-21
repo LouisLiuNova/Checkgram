@@ -62,3 +62,10 @@ def test_event_log_has_context_but_not_full_reply_or_callback_data() -> None:
 def test_log_format_forces_color_tags_and_exception_output_is_a_sink() -> None:
     assert "<level>" in LOG_FORMAT
     assert "{exception}" in LOG_FORMAT
+
+
+def test_register_secrets_ignores_short_values() -> None:
+    register_secrets(("z", "12345", "valid-secret-9876"))
+    redacted = redact_text("z 12345 valid-secret-9876 ok")
+    assert "z 12345" in redacted
+    assert "valid-secret-9876" not in redacted

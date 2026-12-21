@@ -26,13 +26,11 @@ def hash_password(password: str) -> str:
     """Hash an administrator password with Argon2id."""
     if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"password must be at least {MIN_PASSWORD_LENGTH} characters long")
-    register_secrets((password,))
     return _hasher.hash(password)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
     """Verify a password against an Argon2id hash without raising on mismatch."""
-    register_secrets((password,))
     try:
         return _hasher.verify(password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):

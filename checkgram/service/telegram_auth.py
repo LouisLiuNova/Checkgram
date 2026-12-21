@@ -161,7 +161,6 @@ class TelegramAuthManager:
         cleaned_code = code.strip()
         if not cleaned_code:
             raise AuthError("验证码不能为空")
-        register_secrets((cleaned_code,))
         try:
             await flow.client.sign_in(flow.phone, cleaned_code)
         except SessionPasswordNeededError:
