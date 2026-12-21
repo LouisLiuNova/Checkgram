@@ -210,6 +210,7 @@ def create_app(config: WebAppConfig) -> FastAPI:
             service_lock = ServiceLock(config.data_dir)
             service_lock.__enter__()
         try:
+            state.repo.recover_interrupted_runs()
             state.repo.sync_existing_sessions(SessionStore(config.data_dir))
             if config.auto_import_config and config.legacy_config_path is not None:
                 _maybe_import_initial_config(state.repo, config.legacy_config_path)

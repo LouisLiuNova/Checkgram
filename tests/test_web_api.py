@@ -296,6 +296,40 @@ def test_full_web_api_flow_and_security(tmp_path: Path) -> None:
         assert len(sessions.json()) == 1
 
 
+def test_app_lifespan_recovers_interrupted_runs(tmp_path: Path) -> None:
+    from checkgram.db import DatabaseRepository, create_db_engine, init_db
+
+    engine = create_db_engine(tmp_path)
+    init_db(engine)
+    repo = DatabaseRepository(engine)
+    stale_running = repo.create_run(
+        workflow_id="daily-checkin",
+        workflow_name_snapshot="每日签到",
+        account_id="primary",
+        trigger_type="scheduled",
+        status="running",
+    )
+    stale_queued = repo.create_run(
+        workflow_id="daily-checkin",
+        workflow_name_snapshot="每日签到",
+        account_id="primary",
+        trigger_type="manual",
+        status="queued",
+    )
+
+    with _create_test_client(tmp_path) as client:
+        assert client.get("/api/v1/health").status_code == 200
+
+    running_after = repo.get_run_with_events(stale_running.id)
+    queued_after = repo.get_run_with_events(stale_queued.id)
+    assert running_after is not None
+    assert running_after[0].status == "failure"
+    assert running_after[0].reason == "interrupted_by_restart"
+    assert queued_after is not None
+    assert queued_after[0].status == "failure"
+    assert queued_after[0].reason == "interrupted_by_restart"
+
+
 def test_cli_web_subcommand_help() -> None:
     try:
         cli_main(["web", "--help"])

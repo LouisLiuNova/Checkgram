@@ -160,3 +160,55 @@ def test_dashboard_stats_and_retention_pruning(tmp_path: Path) -> None:
 
     pruned = repo.prune_old_runs(retention_days=90, max_runs=1)
     assert pruned == 1
+
+
+def test_recover_interrupted_runs(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    running = repo.create_run(
+        workflow_id="wf-a",
+        workflow_name_snapshot="签到A",
+        account_id="primary",
+        trigger_type="scheduled",
+        status="running",
+    )
+    queued = repo.create_run(
+        workflow_id="wf-b",
+        workflow_name_snapshot="签到B",
+        account_id="primary",
+        trigger_type="manual",
+        status="queued",
+    )
+    done = repo.create_run(
+        workflow_id="wf-c",
+        workflow_name_snapshot="签到C",
+        account_id="primary",
+        trigger_type="scheduled",
+        status="running",
+    )
+    repo.mark_run_finished(
+        done.id, status="success", reason="success", failed_step_id=None, attempts=1
+    )
+
+    recovered = repo.recover_interrupted_runs()
+    assert recovered == 2
+
+    running_after = repo.get_run_with_events(running.id)
+    assert running_after is not None
+    assert running_after[0].status == "failure"
+    assert running_after[0].reason == "interrupted_by_restart"
+    assert running_after[0].finished_at is not None
+    assert running_after[0].duration_ms is not None
+    assert running_after[0].duration_ms >= 0
+
+    queued_after = repo.get_run_with_events(queued.id)
+    assert queued_after is not None
+    assert queued_after[0].status == "failure"
+    assert queued_after[0].reason == "interrupted_by_restart"
+    assert queued_after[0].finished_at is not None
+
+    done_after = repo.get_run_with_events(done.id)
+    assert done_after is not None
+    assert done_after[0].status == "success"
+    assert done_after[0].reason == "success"
+
+    assert repo.recover_interrupted_runs() == 0
