@@ -10,7 +10,7 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 - **开箱即用 HTTPS**：内置环境变量驱动的 `Caddyfile` 与 `compose.caddy.yaml`，自动申请和续期 Let's Encrypt 证书，并为实时事件流禁用压缩缓冲。
 - **轻量化与向下兼容**：Nuxt 4 静态产物与 FastAPI 后端、热重载串行调度器打包为单一容器，数据与会话统一持久化在 `/data`；完整保留原有 `validate`、`auth`、`run`、`serve` CLI 命令与 `config.toml` 双向导入导出。
 
-## 快速开始（公网 HTTPS 一键部署）
+## 快速开始（公网 HTTPS 部署）
 
 准备一台有公网 IP 的 VPS、将域名 A/AAAA 记录指向该服务器，并安装 Docker 与 Docker Compose。
 
@@ -25,15 +25,22 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
    ```dotenv
    CHECKGRAM_DOMAIN=checkgram.example.com
    ACME_EMAIL=admin@example.com
+   # 生产部署建议固定 GHCR Release Tag（留空则默认 local 本地源码构建）
+   CHECKGRAM_IMAGE_TAG=v2.0.0
    # 可选：预设首次初始化口令（不填则启动后从容器日志查看一次性口令）
    # CHECKGRAM_SETUP_TOKEN=your_setup_token
    ```
 
 2. **启动服务**：
 
+   使用预构建的 GHCR 镜像（推荐，避免在低配 VPS 编译前端）：
+
    ```bash
-   docker compose -f compose.yaml -f compose.caddy.yaml up -d
+   docker compose -f compose.yaml -f compose.caddy.yaml pull
+   docker compose -f compose.yaml -f compose.caddy.yaml up -d --no-build
    ```
+
+   若需从当前源码本地构建，可去掉 `CHECKGRAM_IMAGE_TAG` 并直接执行 `docker compose -f compose.yaml -f compose.caddy.yaml up -d`。
 
    如果尚未预设 `CHECKGRAM_SETUP_TOKEN`，查看一次性初始化口令：
 
@@ -47,9 +54,19 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 
 > 若服务器已有 Nginx / Cloudflare Tunnel 等反向代理，仅需执行 `docker compose up -d`，并将反代指向 `http://127.0.0.1:58080`（可通过 `CHECKGRAM_PORT` 修改），同时设置 `CHECKGRAM_BEHIND_PROXY=true` 与 `CHECKGRAM_PUBLIC_URL=https://你的域名`。
 
-## 从 v1.0.1 升级
+## 镜像发布、升级与回滚
 
-v1.0.1 → v2.0.0 升级前务必备份原 `config.toml`、`.env` 与 `checkgram-data` 卷，详见 [v2.0 升级与回滚手册](docs/upgrade-v2.md)。
+正式部署建议固定 [GHCR 镜像](https://github.com/LouisLiuNova/Checkgram/pkgs/container/checkgram)的 Release Tag（如 `v2.0.0`），避免长期停留于移动的 `latest` 标签。
+
+- **升级 / 切换版本**：更新 `.env` 中的 `CHECKGRAM_IMAGE_TAG` 后执行 `pull` 与 `up -d --no-build`；切勿执行 `docker compose down -v`，以免删除 `/data` 数据卷。
+- **从 v1.0.1 升级**：升级前务必备份原 `config.toml`、`.env`、`compose.yaml` 与 `checkgram-data` 卷，完整步骤与回滚方案见 [v2.0 升级与回滚手册](docs/upgrade-v2.md)。
+
+## 运行语义与配置参考
+
+- **调度语义**：服务启动后只等待严格晚于当前时刻的下一次计划时间，已错过的时间不会补跑，进程重启也不会恢复未完成的重试；所有工作流全局串行执行。
+- **预算与退避**：每次工作流启动时建立固定 1 小时总预算，失败后按 `2 / 4 / 8 / 16` 分钟指数退避；仅在预算内仍有机会开始下一次尝试时重试。
+- **按需连接**：每个账号仅在执行期间建立 Telegram 连接，成功、失败或异常都会立即断开。
+- **配置契约**：Web 面板可视化编排与 CLI 命令共用同一套 TOML 契约，详见 [TOML 配置参考](docs/configuration.md) 与示例文件 [`config.toml`](config.toml)。
 
 ## 本地开发（双服务热重载）
 
@@ -61,8 +78,8 @@ uv sync --locked --dev
 CHECKGRAM_SETUP_TOKEN=dev-token uv run checkgram web \
   --host 127.0.0.1 \
   --port 54321 \
-  --data-dir ./data \
-  --import-config config.toml
+  --data-dir ./data
+# 如需首次启动时静默导入示例工作流，可追加：--import-config config.toml
 
 # 2. 启动前端（终端 2）
 cd web
@@ -70,9 +87,18 @@ bun install --frozen-lockfile
 NUXT_API_PROXY_TARGET=http://127.0.0.1:54321 bun run dev --host 127.0.0.1 --port 54322
 ```
 
-访问 `http://127.0.0.1:54322` 进行联调。
+访问 `http://127.0.0.1:54322` 进行联调。如需验证单进程静态产物托管（与生产容器一致）：
 
-### 质量检查与构建
+```bash
+cd web && NUXT_TELEMETRY_DISABLED=1 bun run generate && cd ..
+CHECKGRAM_SETUP_TOKEN=dev-token uv run checkgram web \
+  --host 127.0.0.1 \
+  --port 54325 \
+  --data-dir ./data \
+  --static-dir web/.output/public
+```
+
+### 质量检查与构建（与 CI 对齐）
 
 ```bash
 # 后端
@@ -83,13 +109,23 @@ uv run pytest
 
 # 前端
 cd web
+NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
 bun run typecheck
-bun run generate
+NUXT_TELEMETRY_DISABLED=1 bun run generate
+test -f .output/public/index.html
+test -f .output/public/manifest.webmanifest
+test -f .output/public/sw.js
 
-# 容器与配置
+# 容器、Compose 与 Caddyfile
+cd ..
 docker build --tag checkgram:v2 .
 docker compose -f compose.yaml config --quiet
 CHECKGRAM_DOMAIN=example.com ACME_EMAIL=admin@example.com docker compose -f compose.yaml -f compose.caddy.yaml config --quiet
+docker run --rm \
+  -e CHECKGRAM_DOMAIN=example.com \
+  -e ACME_EMAIL=admin@example.com \
+  -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
 ```
 
 ## 原生 CLI 命令（兼容保留）
@@ -112,6 +148,14 @@ CHECKGRAM_DOMAIN=example.com ACME_EMAIL=admin@example.com docker compose -f comp
 - 生产容器以非 root 用户（`10001:10001`）运行、根文件系统只读、清空全部 Linux capabilities 并禁止提权，内存上限默认 `384m`；
 - 请勿提交 `.env`、`data/`、`*.db*`、`.master.key` 与 `*.session` 文件。
 
+## 文档索引
+
+- [TOML 配置参考](docs/configuration.md)
+- [v2.0 升级与回滚手册](docs/upgrade-v2.md)
+- [开发指南（架构、环境变量、CLI 与 API）](docs/development.md)
+- [前端说明（web/README.md）](web/README.md)
+- 历史归档：[v1.0.1 发布说明](docs/releases/v1.0.1.md)、[MVP 验收记录](docs/mvp-acceptance.md)
+
 ## 许可证
 
-项目使用 [GPL-3.0](LICENSE)。
+项目使用 [GPL-3.0](LICENSE)。Web 界面基础模板致谢与上游许可详见 [web/README.md](web/README.md) 及 [web/LICENSE](web/LICENSE)。

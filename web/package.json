@@ -15,21 +15,9 @@
     "tailwindcss"
   ],
   "main": "./nuxt.config.ts",
-  "files": [
-    "app.vue",
-    "components",
-    "components.json",
-    "composables",
-    "constants",
-    "layouts",
-    "lib",
-    "nuxt.config.ts",
-    "pages",
-    "types"
-  ],
   "engines": {
     "node": "22.x",
-    "pnpm": ">=9"
+    "bun": ">=1.2"
   },
   "scripts": {
     "build": "nuxt build",
@@ -39,8 +27,7 @@
     "postinstall": "nuxt prepare",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint .",
-    "format": "eslint --fix .",
-    "release": "release-it"
+    "format": "eslint --fix ."
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.68",

@@ -1,54 +1,59 @@
-![nuxt-shadcn-dashboard-social-card](https://nuxt-shadcn-dashboard.vercel.app/social-card.png)
+# Checkgram Web 面板前端
 
-# Nuxt Shadcn Vue TailwindCSS 4 - Dashboard
+本目录是 Checkgram v2.0.0 的 Web 控制台前端，基于 **Nuxt 4** + **Vue 3** + **TypeScript** + **shadcn-vue** + **Tailwind CSS 4** + **@unovis/vue** + **@vite-pwa/nuxt** 构建，支持亮/暗/跟随系统模式、PWA 安装与移动端自适应。包管理器统一使用 **[Bun](https://bun.com/docs)**。
 
-[![built with nuxt][nuxt-src]][nuxt-href]
+## 目录结构
 
-- [Live demo](https://nuxt-shadcn-dashboard.vercel.app)
-- [Component Documentation](https://shadcn-vue.com/docs/introduction)
+| 路径 | 用途 |
+| --- | --- |
+| `app/pages/` | 页面路由：总览（`/`）、工作流（`/workflows`、`new`、`[id]`）、执行历史（`/runs`）、Telegram 账号（`/accounts`）、系统设置（`/settings`）、登录（`/login`）、初始化（`/setup`）及错误页 |
+| `app/components/` | 业务组件（`dashboard/`、`workflows/`、`runs/`、`accounts/`、`security/`、`layout/`、`base/`）与 `ui/` 基础组件 |
+| `app/composables/` | API 封装（`useApi`）、认证状态（`useAuth`）、SSE 实时流（`useEventStream`）、主题设置与快捷键 |
+| `app/constants/` | 侧边栏导航定义（`menus.ts`）与主题配置（`themes.ts`） |
+| `app/layouts/` | 控制台布局（`default.vue`）、认证页布局（`auth.vue`）与空白布局（`blank.vue`） |
+| `app/middleware/` | 全局路由守卫（`auth.global.ts`），未初始化跳转 `/setup`，未登录跳转 `/login` |
+| `app/types/` | API 响应、导航及应用设置类型定义 |
+| `public/` | PWA 图标与站点 favicon |
+| `nuxt.config.ts` | Nuxt 4 模块、Tailwind Vite 插件、开发代理（`/api`）及 PWA Service Worker 配置 |
 
-## Quick Start
+## 常用命令
 
-```bash [Terminal]
-npx nuxi@latest init -t github:dianprata/nuxt-shadcn-dashboard my-dashboard-app
-cd my-dashboard-app
-pnpm i # If you don't have pnpm installed, run: npm install -g pnpm
+所有命令均在 `web/` 目录下执行（本地开发示例端口遵循 `50000~60000`）：
+
+```bash
+# 安装锁定依赖
+bun install --frozen-lockfile
+
+# 启动热重载开发服务（将 /api 代理到后端）
+NUXT_API_PROXY_TARGET=http://127.0.0.1:54321 bun run dev --host 127.0.0.1 --port 54322
+
+# 生成 Nuxt 类型并执行类型检查（与 CI 一致）
+NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
+bun run typecheck
+
+# 代码规范检查与自动修复
+bun run lint
+bun run format
+
+# 生成静态 SPA 与 PWA 产物（输出至 .output/public）
+NUXT_TELEMETRY_DISABLED=1 bun run generate
 ```
 
-## App Settings
-You can change the app settings in `app.config.ts` file.
-If you want to change app settings, you have to clear cookie 'app_settings' first.
-```
-export default defineAppConfig({
-  appSettings: {
-    sidebar: {
-      collapsible: 'offcanvas', // 'offcanvas' | 'icon' | 'none'
-      side: 'left', // 'left' | 'right'
-      variant: 'inset', // 'sidebar' | 'floating' | 'inset'
-    },
-    theme: {
-      color: 'default', // 'default' | 'blue' | 'green' | 'orange' | 'purple' | 'red' | 'teal' | 'yellow' | 'rose'
-      type: 'scaled', // 'default' | 'mono' | 'scaled'
-    }
-  },
-})
+构建完成后，可在仓库根目录启动后端单进程托管静态产物进行联调：
+
+```bash
+uv run checkgram web \
+  --host 127.0.0.1 \
+  --port 54325 \
+  --data-dir ./data \
+  --static-dir web/.output/public
 ```
 
-## Contributing
+## 代理与 PWA 说明
 
-1. Clone this repository.
-2. Install dependencies `pnpm install`.
-3. Use `pnpm run dev` to start dev server.
+- **开发代理**：`nuxt.config.ts` 读取 `NUXT_API_PROXY_TARGET`（默认 `http://127.0.0.1:54321`），将 `/api` 请求转发至 FastAPI 后端。
+- **PWA 隔离**：`@vite-pwa/nuxt` 使用 `generateSW` 策略，仅缓存静态壳资源，配置 `navigateFallbackDenylist: [/^\/api\//]` 与 `urlPattern: /^\/api\/.*/i`（`NetworkOnly`），确保认证、业务接口及 SSE 事件流始终直连网络。
 
-## Credits
+## 许可与致谢
 
-- [Nuxt.js](https://nuxtjs.org/)
-- [Shadcn Vue](https://shadcn-vue.com/)
-- [TailwindCSS](https://tailwindcss.com/)
-
-## License
-
-MIT
-
-[nuxt-src]: https://img.shields.io/badge/Built%20With%20Nuxt-18181B?logo=nuxt.js
-[nuxt-href]: https://nuxt.com/
+本项目整体使用根目录 [GPL-3.0](../LICENSE) 许可证。界面基础模板与部分 `ui/` 组件改编自 [dianprata/nuxt-shadcn-dashboard](https://github.com/dianprata/nuxt-shadcn-dashboard)（MIT），其原始许可文件保留在 [LICENSE](LICENSE)。

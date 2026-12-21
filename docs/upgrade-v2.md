@@ -17,7 +17,7 @@
    chmod 600 ./backups/*
    ```
 
-3. 确认域名 DNS 已解析到目标 VPS，且公网防火墙放行 TCP `80` / `443`（如使用 Caddy 自动 HTTPS）。
+3. 确认域名 DNS 已解析到目标 VPS，且公网防火墙放行 TCP `80` / `443`（如使用 Caddy 自动 HTTPS，建议同时放行 UDP `443` 以支持 HTTP/3）。
 
 ## 升级步骤
 
@@ -33,6 +33,8 @@
    原有 `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` 可继续保留作为默认回退，也可后续在 Web 面板中加密接管。
 
 3. 如需保留旧版 `config.toml` 供 `/setup` 向导一键导入，可临时在 `compose.yaml` 的 `checkgram.volumes` 中挂载 `./config.toml:/app/config.toml:ro`（导入完成后即可移除挂载）。
+   - 该挂载仅用于在 `/setup` 页面展示「导入现有配置文件中的工作流」勾选框，由你决定是否导入；
+   - 若直接通过命令行 `checkgram web --import-config <path>` 启动，则会在数据库暂无工作流时静默自动导入。
 4. 启动 v2.0 服务：
 
    ```bash
