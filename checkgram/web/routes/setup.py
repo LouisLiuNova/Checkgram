@@ -59,7 +59,7 @@ def initialize_admin(
     if state.setup_tokens.is_active and not state.setup_tokens.verify(payload.setup_token):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="初始化口令（setup_token）无效",
+            detail="初始化口令无效",
         )
     try:
         ZoneInfo(payload.timezone)
