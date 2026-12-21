@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM oven/bun:1-slim AS web-builder
+FROM node:22-slim AS web-builder
+
+COPY --from=oven/bun:1-slim /usr/local/bin/bun /usr/local/bin/bun
 
 WORKDIR /web
 
