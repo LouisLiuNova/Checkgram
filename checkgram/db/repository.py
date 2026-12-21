@@ -625,6 +625,30 @@ class DatabaseRepository:
             session.refresh(run)
             return run
 
+    def recover_interrupted_runs(self) -> int:
+        """Mark leftover running/queued runs from a previous process as failed on startup."""
+        now = utc_now()
+        with Session(self.engine) as session:
+            stale_runs = list(
+                session.exec(
+                    select(WorkflowRun).where(
+                        WorkflowRun.status.in_(("running", "queued"))  # type: ignore[attr-defined]
+                    )
+                ).all()
+            )
+            if not stale_runs:
+                return 0
+            for run in stale_runs:
+                run.status = "failure"
+                run.reason = "interrupted_by_restart"
+                run.finished_at = now
+                if run.started_at is not None:
+                    delta_ms = int((now - ensure_utc(run.started_at)).total_seconds() * 1000)
+                    run.duration_ms = max(0, delta_ms)
+                session.add(run)
+            session.commit()
+            return len(stale_runs)
+
     def append_run_event(
         self,
         *,

@@ -78,7 +78,7 @@ export default defineNuxtConfig({
       ],
     },
     generateSW: {
-      navigateFallback: '/index.html',
+      navigateFallback: '/',
       navigateFallbackDenylist: [/^\/api\//],
       globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       runtimeCaching: [

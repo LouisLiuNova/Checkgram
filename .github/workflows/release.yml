@@ -48,6 +48,7 @@ jobs:
           test -f .output/public/index.html
           test -f .output/public/manifest.webmanifest
           test -f .output/public/sw.js
+          bun run verify:pwa
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

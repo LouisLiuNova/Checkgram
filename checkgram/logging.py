@@ -17,6 +17,7 @@ LOG_FORMAT = (
     "result={extra[result]} | {message}\n{exception}"
 )
 REDACTED = "[REDACTED]"
+MIN_SECRET_LENGTH = 6
 _PHONE_RE = re.compile(r"(?<!\w)\+?[0-9][0-9 ()-]{7,}[0-9](?!\w)")
 _KEY_VALUE_RE = re.compile(
     r"(?i)(\b(?:api[_ -]?hash|string[_ -]?session|callback[_ -]?data|phone|reply)\b\s*[:=]\s*)"
@@ -27,8 +28,8 @@ _registered_secrets: set[str] = set()
 
 
 def register_secrets(values: Iterable[str]) -> None:
-    """Register non-empty runtime secrets for redaction in every configured sink."""
-    _registered_secrets.update(value for value in values if value)
+    """Register high-entropy runtime secrets (min length guarded) for log redaction."""
+    _registered_secrets.update(value for value in values if len(value) >= MIN_SECRET_LENGTH)
 
 
 def redact_text(value: str) -> str:
