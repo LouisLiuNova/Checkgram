@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import pyotp
 import pytest
+from starlette.requests import Request
 
 from checkgram.logging import redact_text
 from checkgram.security import (
@@ -14,11 +17,13 @@ from checkgram.security import (
     TotpChallengeStore,
     build_totp_uri,
     consume_recovery_code,
+    extract_client_ip,
     generate_recovery_codes,
     generate_session_token,
     generate_totp_secret,
     hash_password,
     hash_token,
+    parse_trusted_proxies,
     verify_password,
     verify_totp_code,
 )
@@ -94,12 +99,51 @@ def test_setup_token_and_challenge_store() -> None:
 
 def test_sliding_window_rate_limiter() -> None:
     now = 100.0
-    limiter = SlidingWindowRateLimiter(max_attempts=2, window_seconds=10.0, clock=lambda: now)
+    limiter = SlidingWindowRateLimiter(
+        max_attempts=2, window_seconds=10.0, clock=lambda: now, max_keys=2
+    )
+    assert limiter.check("ghost") == (True, 0)
+    assert len(limiter._buckets) == 0
+
     assert limiter.hit("ip1") == (True, 0)
     now = 102.0
     assert limiter.hit("ip1") == (True, 0)
     allowed, retry_after = limiter.hit("ip1")
     assert not allowed
     assert retry_after >= 1
+
+    # Partially expired window is allowed; fully expired bucket is purged on check
     now = 111.0
+    assert limiter.check("ip1") == (True, 0)
+    now = 113.0
+    assert limiter.check("ip1") == (True, 0)
+    assert "ip1" not in limiter._buckets
     assert limiter.hit("ip1") == (True, 0)
+
+    # Cap memory when unique keys exceed max_keys
+    now = 114.0
+    assert limiter.hit("ip2") == (True, 0)
+    now = 115.0
+    assert limiter.hit("ip3") == (True, 0)
+    assert len(limiter._buckets) <= 2
+    assert "ip3" in limiter._buckets
+
+
+def test_extract_client_ip_uses_rightmost_untrusted_hop() -> None:
+    trusted = parse_trusted_proxies(None, behind_proxy=True)
+
+    def _req(direct: str, xff: str = "") -> Request:
+        headers = {"x-forwarded-for": xff} if xff else {}
+        return cast(Request, SimpleNamespace(client=SimpleNamespace(host=direct), headers=headers))
+
+    # Untrusted direct client cannot spoof X-Forwarded-For
+    assert extract_client_ip(_req("203.0.113.10", "1.2.3.4"), trusted) == "203.0.113.10"
+    # Appending reverse proxy: rightmost untrusted hop is the real client
+    assert extract_client_ip(_req("172.18.0.5", "1.2.3.4, 198.51.100.7"), trusted) == "198.51.100.7"
+    # Multiple trusted internal proxies are skipped from right to left
+    assert (
+        extract_client_ip(_req("172.18.0.5", "1.2.3.4, 198.51.100.7, 10.0.0.2"), trusted)
+        == "198.51.100.7"
+    )
+    # Fallback to first hop if every listed address is trusted
+    assert extract_client_ip(_req("172.18.0.5", "10.0.0.1, 10.0.0.2"), trusted) == "10.0.0.1"
