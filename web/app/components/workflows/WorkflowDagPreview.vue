@@ -400,6 +400,30 @@ function miniMapNodeColor(node: Node): string {
     return '#d97706'
   return '#7c3aed'
 }
+
+function renameNodePosition(oldId: string, newId: string) {
+  if (!oldId || !newId || oldId === newId)
+    return
+  const prev = positions.value[oldId]
+  if (!prev)
+    return
+  const next: PositionMap = { ...positions.value }
+  next[newId] = { ...prev }
+  delete next[oldId]
+  positions.value = next
+  persistLayout()
+}
+
+async function resetToAutoLayout() {
+  positions.value = {}
+  await runAutoLayout(true)
+}
+
+defineExpose({
+  renameNodePosition,
+  resetToAutoLayout,
+  fitView: fitViewAnimated,
+})
 </script>
 
 <template>
