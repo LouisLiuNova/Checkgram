@@ -12,8 +12,6 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 
 ## 产品预览
 
-> 以下截图均使用脱敏演示数据生成，不含任何真实账号或凭据信息。
-
 ### 总览仪表盘（亮色）
 
 ![Checkgram 总览仪表盘](docs/images/dashboard.png)

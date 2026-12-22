@@ -41,7 +41,7 @@ bun run typecheck
 NUXT_TELEMETRY_DISABLED=1 bun run generate
 bun run verify:pwa
 
-# 代码规范检查与自动修复（当前仓库 nuxt.config.ts 尚未启用 @nuxt/eslint，直接运行会提示缺少 .nuxt/eslint.config.mjs）
+# 代码规范检查与自动修复
 bun run lint
 bun run format
 ```
