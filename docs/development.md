@@ -131,11 +131,13 @@ uv run pytest
 # 前端
 cd web
 NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
+bun run test
 bun run typecheck
 NUXT_TELEMETRY_DISABLED=1 bun run generate
 test -f .output/public/index.html
 test -f .output/public/manifest.webmanifest
 test -f .output/public/sw.js
+bun run verify:pwa
 
 # 容器、Compose 与 Caddyfile
 cd ..

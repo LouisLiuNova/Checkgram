@@ -4,11 +4,27 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 
 ## 核心能力
 
-- **免 SSH 可视化运维**：在浏览器中完成 Telegram 应用凭据登记与连接测试、账号分步登录（手机号 → 验证码 → 2FA）或已有 `StringSession` 导入验活、工作流编排与流程图预览、启停开关、即时试跑及配置导入导出；保存即热生效，无需重启容器。
+- **免 SSH 可视化运维**：在浏览器中完成 Telegram 应用凭据登记与连接测试、账号分步登录（手机号 → 验证码 → 2FA）或已有 `StringSession` 导入验活、模板化工作流编排与可拖拽/一键整理流程图预览、启停开关、即时试跑及配置导入导出；保存即热生效，无需重启容器。
 - **公网自托管安全**：首次初始化支持一次性口令防抢注；单管理员 Argon2id 密码哈希、服务端可吊销 `HttpOnly` Cookie 会话、CSRF/Origin 防护、登录滑动窗口限流、可选 TOTP 两步验证（含单次恢复码）；敏感凭据使用 Fernet 静态加密存储。
 - **总览与执行历史**：提供时间范围切换、运行成功率与下一次触发倒计时、平滑趋势曲线图、工作流结果/步骤诊断环形统计（支持下钻筛选）、近期记录、稳定性排行、未来 24 小时串行触发队列及实时脱敏步骤日志抽屉。
 - **开箱即用 HTTPS**：内置环境变量驱动的 `Caddyfile` 与 `compose.caddy.yaml`，自动申请和续期 Let's Encrypt 证书，并为实时事件流禁用压缩缓冲。
 - **轻量化与向下兼容**：Nuxt 4 静态产物与 FastAPI 后端、热重载串行调度器打包为单一容器，数据与会话统一持久化在 `/data`；完整保留原有 `validate`、`auth`、`run`、`serve` CLI 命令与 `config.toml` 双向导入导出。
+
+## 产品预览
+
+### 总览仪表盘（亮色）
+
+![Checkgram 总览仪表盘](docs/images/dashboard.png)
+
+### 新建工作流：模板快速起步
+
+![新建工作流模板选择](docs/images/workflow-templates.png)
+
+### 工作流编排器与交互式流程图（亮色 / 暗色悬停高亮）
+
+| 亮色模式（句子式编辑 + 一键整理） | 暗色模式（悬停分支行高亮与气泡） |
+| --- | --- |
+| ![工作流编排器亮色模式](docs/images/workflow-editor-light.png) | ![工作流编排器暗色模式](docs/images/workflow-editor-dark.png) |
 
 ## 快速开始（公网 HTTPS 部署）
 
@@ -110,11 +126,13 @@ uv run pytest
 # 前端
 cd web
 NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
+bun run test
 bun run typecheck
 NUXT_TELEMETRY_DISABLED=1 bun run generate
 test -f .output/public/index.html
 test -f .output/public/manifest.webmanifest
 test -f .output/public/sw.js
+bun run verify:pwa
 
 # 容器、Compose 与 Caddyfile
 cd ..

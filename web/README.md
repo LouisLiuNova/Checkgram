@@ -1,20 +1,23 @@
 # Checkgram Web 面板前端
 
-本目录是 Checkgram v2.0.0 的 Web 控制台前端，基于 **Nuxt 4** + **Vue 3** + **TypeScript** + **shadcn-vue** + **Tailwind CSS 4** + **@unovis/vue** + **@vite-pwa/nuxt** 构建，支持亮/暗/跟随系统模式、PWA 安装与移动端自适应。包管理器统一使用 **[Bun](https://bun.com/docs)**。
+本目录是 Checkgram v2.0.0 的 Web 控制台前端，基于 **Nuxt 4** + **Vue 3** + **TypeScript** + **shadcn-vue** + **Tailwind CSS 4** + **@unovis/vue** + **@vue-flow/core**（含 `background`、`controls`、`minimap`）+ **elkjs** + **@vite-pwa/nuxt** 构建，使用 **Vitest** 进行前端单元测试，支持亮/暗/跟随系统模式、PWA 安装与移动端自适应。包管理器统一使用 **[Bun](https://bun.com/docs)**。
 
 ## 目录结构
 
 | 路径 | 用途 |
 | --- | --- |
 | `app/pages/` | 页面路由：总览（`/`）、工作流（`/workflows`、`new`、`[id]`）、执行历史（`/runs`）、Telegram 账号（`/accounts`）、系统设置（`/settings`）、登录（`/login`）、初始化（`/setup`）及错误页 |
-| `app/components/` | 业务组件（`dashboard/`、`workflows/`、`runs/`、`accounts/`、`security/`、`layout/`、`base/`）与 `ui/` 基础组件 |
-| `app/composables/` | API 封装（`useApi`）、认证状态（`useAuth`）、SSE 实时流（`useEventStream`）、主题设置与快捷键 |
+| `app/components/` | 业务组件（`dashboard/`、`workflows/`、`runs/`、`accounts/`、`security/`、`layout/`、`base/`）与 `ui/` 基础组件；其中 `workflows/` 包含模板选择（`TemplatePicker`）、加号插入（`InsertStepDivider`）、跳转选择器（`TargetSelect`）、分支行（`CaseRow`）、句子式步骤卡（`StepCard`）及 `graph/` 流程图自定义节点与边 |
+| `app/composables/` | API 封装（`useApi`）、认证状态（`useAuth`）、SSE 实时流（`useEventStream`）、流程图构建与布局持久化（`useWorkflowGraph`）、主题设置与快捷键 |
+| `app/utils/workflow/` | 工作流编排纯逻辑层（`model.ts`、`templates.ts`、`check.ts`），无 Nuxt 运行时依赖 |
 | `app/constants/` | 侧边栏导航定义（`menus.ts`）与主题配置（`themes.ts`） |
 | `app/layouts/` | 控制台布局（`default.vue`）、认证页布局（`auth.vue`）与空白布局（`blank.vue`） |
 | `app/middleware/` | 全局路由守卫（`auth.global.ts`），未初始化跳转 `/setup`，未登录跳转 `/login` |
 | `app/types/` | API 响应、导航及应用设置类型定义 |
+| `tests/workflow/` | 工作流编排纯逻辑与组件单元测试（Vitest） |
 | `public/` | PWA 图标与站点 favicon |
 | `nuxt.config.ts` | Nuxt 4 模块、Tailwind Vite 插件、开发代理（`/api`）及 PWA Service Worker 配置 |
+| `vitest.config.ts` | Vitest 测试配置（`happy-dom` 环境与路径别名） |
 
 ## 常用命令
 
@@ -27,16 +30,20 @@ bun install --frozen-lockfile
 # 启动热重载开发服务（将 /api 代理到后端）
 NUXT_API_PROXY_TARGET=http://127.0.0.1:54321 bun run dev --host 127.0.0.1 --port 54322
 
+# 运行前端单元测试（Vitest）
+bun run test
+
 # 生成 Nuxt 类型并执行类型检查（与 CI 一致）
 NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
 bun run typecheck
 
+# 生成静态 SPA 与 PWA 产物并校验预缓存（输出至 .output/public）
+NUXT_TELEMETRY_DISABLED=1 bun run generate
+bun run verify:pwa
+
 # 代码规范检查与自动修复
 bun run lint
 bun run format
-
-# 生成静态 SPA 与 PWA 产物（输出至 .output/public）
-NUXT_TELEMETRY_DISABLED=1 bun run generate
 ```
 
 构建完成后，可在仓库根目录启动后端单进程托管静态产物进行联调：
