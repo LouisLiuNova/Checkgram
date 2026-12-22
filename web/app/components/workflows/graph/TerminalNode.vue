@@ -47,7 +47,7 @@ watch(
     class="relative flex items-center justify-center rounded-full border-[1.6px] bg-card text-xs font-semibold transition-opacity select-none"
     :class="[
       isSuccess ? 'border-success text-success' : 'border-destructive text-destructive',
-      isDimmed ? 'opacity-28' : 'opacity-100',
+      isDimmed ? 'opacity-[0.28]' : 'opacity-100',
     ]"
     :style="{ width: `${data.width}px`, height: `${data.height}px` }"
   >

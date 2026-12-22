@@ -110,7 +110,7 @@ watch(
     class="relative rounded-lg border bg-card text-card-foreground shadow-xs transition-opacity select-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
     :class="[
       data.hasError ? 'border-destructive border-2' : data.isSelected ? 'border-primary border-2' : isHoverRelated ? 'border-primary/80 border-2' : data.hasWarning ? 'border-warning' : 'border-border',
-      isDimmed ? 'opacity-28' : 'opacity-100',
+      isDimmed ? 'opacity-[0.28]' : 'opacity-100',
     ]"
     :style="{ width: `${data.width}px`, minHeight: `${data.height}px` }"
     tabindex="0"

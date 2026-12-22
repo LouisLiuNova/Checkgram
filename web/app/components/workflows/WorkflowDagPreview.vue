@@ -592,6 +592,14 @@ defineExpose({
   height: 92px;
 }
 
+.workflow-flow-canvas :deep(.vue-flow__attribution) {
+  display: none;
+}
+
+:global(.dark) .workflow-flow-canvas :deep(.vue-flow__minimap-mask) {
+  fill: rgba(15, 23, 42, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .workflow-flow-canvas :deep(*) {
     transition: none !important;
