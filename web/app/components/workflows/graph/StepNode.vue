@@ -23,16 +23,14 @@ const isTB = computed(() => props.data.direction === 'TB')
 const barColor = computed(() => STEP_TYPE_COLORS[props.data.step.type] || '#2563eb')
 const typeText = computed(() => STEP_TYPE_LABELS[props.data.step.type] || props.data.step.type)
 
-const isDimmed = computed(() => {
+const dimClass = computed(() => {
   if (!ctx)
-    return false
-  if (ctx.hoveredEdgeId.value) {
-    return !ctx.relatedNodeIds.value.has(props.id)
-  }
-  if (ctx.selectedStepId.value && ctx.selectedStepId.value !== props.id) {
-    return !ctx.relatedNodeIds.value.has(props.id)
-  }
-  return false
+    return 'opacity-100'
+  if (ctx.hoveredEdgeId.value)
+    return ctx.relatedNodeIds.value.has(props.id) ? 'opacity-100' : 'opacity-35'
+  if (ctx.selectedStepId.value && ctx.selectedStepId.value !== props.id)
+    return ctx.relatedNodeIds.value.has(props.id) ? 'opacity-100' : 'opacity-55'
+  return 'opacity-100'
 })
 
 const isHoverRelated = computed(() => {
@@ -110,7 +108,7 @@ watch(
     class="relative rounded-lg border bg-card text-card-foreground shadow-xs transition-opacity select-none outline-none focus-visible:ring-2 focus-visible:ring-ring"
     :class="[
       data.hasError ? 'border-destructive border-2' : data.isSelected ? 'border-primary border-2' : isHoverRelated ? 'border-primary/80 border-2' : data.hasWarning ? 'border-warning' : 'border-border',
-      isDimmed ? 'opacity-[0.28]' : 'opacity-100',
+      dimClass,
     ]"
     :style="{ width: `${data.width}px`, minHeight: `${data.height}px` }"
     tabindex="0"

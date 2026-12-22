@@ -306,6 +306,10 @@ function onFullscreenChange() {
   setTimeout(() => fitViewAnimated(160), 60)
 }
 
+let resizeObserver: ResizeObserver | null = null
+let resizeTimer: ReturnType<typeof setTimeout> | null = null
+let lastCanvasWidth = 0
+
 function onPaneReady(instance: any) {
   vfInstance.value = instance
   const vp = instance.getViewport?.()
@@ -382,10 +386,26 @@ watch(
 onMounted(() => {
   initLayoutForWorkflow()
   document.addEventListener('fullscreenchange', onFullscreenChange)
+  if (canvasRef.value && typeof ResizeObserver !== 'undefined') {
+    lastCanvasWidth = canvasRef.value.clientWidth
+    resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width || 0
+      if (width > 0 && Math.abs(width - lastCanvasWidth) > 24) {
+        lastCanvasWidth = width
+        if (resizeTimer)
+          clearTimeout(resizeTimer)
+        resizeTimer = setTimeout(() => fitViewAnimated(140), 120)
+      }
+    })
+    resizeObserver.observe(canvasRef.value)
+  }
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
+  resizeObserver?.disconnect()
+  if (resizeTimer)
+    clearTimeout(resizeTimer)
 })
 
 function miniMapNodeColor(node: Node): string {
@@ -438,7 +458,7 @@ defineExpose({
             {{ issueErrorCount ? `${issueErrorCount} 处待修正` : '校验通过' }}
           </Badge>
         </div>
-        <CardDescription class="text-xs truncate">
+        <CardDescription class="text-xs leading-snug">
           拖动方块调整位置 · 拖动空白处平移 · 滚轮缩放 · 悬停连线查看条件
         </CardDescription>
       </div>

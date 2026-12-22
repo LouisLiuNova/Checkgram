@@ -116,11 +116,24 @@ describe('useWorkflowGraph', () => {
 
     const merged = mergePositionsForNewNodes(pruned, {
       a: { x: 0, y: 0 },
-      b: { x: 320, y: 80 },
-      success: { x: 640, y: 80 },
+      b: { x: 400, y: 80 },
+      success: { x: 760, y: 80 },
     })
     expect(merged.a).toEqual({ x: 100, y: 200 })
-    expect(merged.b).toEqual({ x: 320, y: 80 })
-    expect(merged.success).toEqual({ x: 640, y: 80 })
+    expect(merged.b).toEqual({ x: 400, y: 80 })
+    expect(merged.success).toEqual({ x: 760, y: 80 })
+  })
+
+  it('shifts new node positions to avoid overlapping existing manually placed nodes', () => {
+    const existing = {
+      'old-a': { x: 100, y: 100 },
+    }
+    const auto = {
+      'old-a': { x: 100, y: 100 },
+      'new-b': { x: 100, y: 100 },
+    }
+    const merged = mergePositionsForNewNodes(existing, auto)
+    expect(merged['old-a']).toEqual({ x: 100, y: 100 })
+    expect(merged['new-b']!.x).not.toBe(100)
   })
 })

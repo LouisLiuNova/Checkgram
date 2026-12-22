@@ -455,8 +455,42 @@ export async function computeElkLayout(
         positions[child.id] = { x: Math.round(child.x), y: Math.round(child.y) }
       }
     }
-    if (Object.keys(positions).length >= children.length)
+    if (Object.keys(positions).length >= children.length) {
+      // 确保没有入边的终点节点（如默认隐藏失败线时的 failure）仍排在最底层与另一终点并排，不漂浮到左上角
+      const stepNodes = steps.filter(s => s.id && positions[s.id])
+      if (stepNodes.length > 0) {
+        for (const term of ['success', 'failure'] as const) {
+          if ((incomingCount[term] || 0) > 0)
+            continue
+          const other = term === 'success' ? 'failure' : 'success'
+          if (isTB) {
+            const maxStepBottom = Math.max(
+              ...stepNodes.map(s => positions[s.id]!.y + getStepNodeHeight(s, showImplicit)),
+            )
+            const targetY = (incomingCount[other] || 0) > 0 && positions[other]
+              ? Math.max(positions[other]!.y, maxStepBottom + 76)
+              : maxStepBottom + 76
+            const baseX = positions[other]?.x ?? 0
+            positions[term] = {
+              x: term === 'failure' ? baseX + TERMINAL_WIDTH + 56 : Math.max(16, baseX - TERMINAL_WIDTH - 56),
+              y: Math.round(targetY),
+            }
+          }
+          else {
+            const maxStepRight = Math.max(...stepNodes.map(s => positions[s.id]!.x + STEP_NODE_WIDTH))
+            const targetX = (incomingCount[other] || 0) > 0 && positions[other]
+              ? Math.max(positions[other]!.x, maxStepRight + 96)
+              : maxStepRight + 96
+            const baseY = positions[other]?.y ?? 0
+            positions[term] = {
+              x: Math.round(targetX),
+              y: term === 'failure' ? baseY + TERMINAL_HEIGHT + 44 : Math.max(16, baseY - TERMINAL_HEIGHT - 44),
+            }
+          }
+        }
+      }
       return positions
+    }
   }
   catch {
     // 降级到确定性分层布局
@@ -511,8 +545,42 @@ export function prunePositions(positions: PositionMap, validNodeIds: Iterable<st
 
 export function mergePositionsForNewNodes(existing: PositionMap, autoPositions: PositionMap): PositionMap {
   const merged: PositionMap = {}
+  const occupied: Array<{ x: number, y: number, w: number, h: number }> = []
+  const sizeOf = (id: string) => ({
+    w: isTerminalTarget(id) ? TERMINAL_WIDTH : STEP_NODE_WIDTH,
+    h: isTerminalTarget(id) ? TERMINAL_HEIGHT : 132,
+  })
+  const overlaps = (x: number, y: number, w: number, h: number) => {
+    const pad = 20
+    return occupied.some(o =>
+      x < o.x + o.w + pad
+      && x + w + pad > o.x
+      && y < o.y + o.h + pad
+      && y + h + pad > o.y,
+    )
+  }
+
+  for (const [id, pos] of Object.entries(existing)) {
+    if (id in autoPositions) {
+      merged[id] = { ...pos }
+      const { w, h } = sizeOf(id)
+      occupied.push({ x: pos.x, y: pos.y, w, h })
+    }
+  }
+
   for (const [id, pos] of Object.entries(autoPositions)) {
-    merged[id] = existing[id] ? { ...existing[id]! } : { ...pos }
+    if (merged[id])
+      continue
+    const { w, h } = sizeOf(id)
+    let x = pos.x
+    let y = pos.y
+    let guard = 0
+    while (overlaps(x, y, w, h) && guard < 16) {
+      x += w + 48
+      guard++
+    }
+    merged[id] = { x, y }
+    occupied.push({ x, y, w, h })
   }
   return merged
 }

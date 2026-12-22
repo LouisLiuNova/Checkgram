@@ -23,14 +23,14 @@ const topHandleIndexes = computed(() => {
   return Array.from({ length: count }, (_, i) => i)
 })
 
-const isDimmed = computed(() => {
+const dimClass = computed(() => {
   if (!ctx)
-    return false
+    return 'opacity-100'
   if (ctx.hoveredEdgeId.value)
-    return !ctx.relatedNodeIds.value.has(props.id)
+    return ctx.relatedNodeIds.value.has(props.id) ? 'opacity-100' : 'opacity-40'
   if (ctx.selectedStepId.value)
-    return !ctx.relatedNodeIds.value.has(props.id)
-  return false
+    return ctx.relatedNodeIds.value.has(props.id) ? 'opacity-100' : 'opacity-60'
+  return 'opacity-100'
 })
 
 watch(
@@ -47,7 +47,7 @@ watch(
     class="relative flex items-center justify-center rounded-full border-[1.6px] bg-card text-xs font-semibold transition-opacity select-none"
     :class="[
       isSuccess ? 'border-success text-success' : 'border-destructive text-destructive',
-      isDimmed ? 'opacity-[0.28]' : 'opacity-100',
+      dimClass,
     ]"
     :style="{ width: `${data.width}px`, height: `${data.height}px` }"
   >
