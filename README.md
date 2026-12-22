@@ -10,6 +10,24 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 - **开箱即用 HTTPS**：内置环境变量驱动的 `Caddyfile` 与 `compose.caddy.yaml`，自动申请和续期 Let's Encrypt 证书，并为实时事件流禁用压缩缓冲。
 - **轻量化与向下兼容**：Nuxt 4 静态产物与 FastAPI 后端、热重载串行调度器打包为单一容器，数据与会话统一持久化在 `/data`；完整保留原有 `validate`、`auth`、`run`、`serve` CLI 命令与 `config.toml` 双向导入导出。
 
+## 产品预览
+
+> 以下截图均使用脱敏演示数据生成，不含任何真实账号或凭据信息。
+
+### 总览仪表盘（亮色）
+
+![Checkgram 总览仪表盘](docs/images/dashboard.png)
+
+### 新建工作流：模板快速起步
+
+![新建工作流模板选择](docs/images/workflow-templates.png)
+
+### 工作流编排器与交互式流程图（亮色 / 暗色悬停高亮）
+
+| 亮色模式（句子式编辑 + 一键整理） | 暗色模式（悬停分支行高亮与气泡） |
+| --- | --- |
+| ![工作流编排器亮色模式](docs/images/workflow-editor-light.png) | ![工作流编排器暗色模式](docs/images/workflow-editor-dark.png) |
+
 ## 快速开始（公网 HTTPS 部署）
 
 准备一台有公网 IP 的 VPS、将域名 A/AAAA 记录指向该服务器，并安装 Docker 与 Docker Compose。
@@ -110,11 +128,13 @@ uv run pytest
 # 前端
 cd web
 NUXT_TELEMETRY_DISABLED=1 bunx nuxt prepare
+bun run test
 bun run typecheck
 NUXT_TELEMETRY_DISABLED=1 bun run generate
 test -f .output/public/index.html
 test -f .output/public/manifest.webmanifest
 test -f .output/public/sw.js
+bun run verify:pwa
 
 # 容器、Compose 与 Caddyfile
 cd ..
