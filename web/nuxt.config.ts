@@ -40,6 +40,16 @@ export default defineNuxtConfig({
     componentDir: '~/components/ui',
   },
 
+  icon: {
+    provider: 'none',
+    clientBundle: {
+      // 默认扫描不包含 .ts，需显式纳入导航菜单等图标常量文件
+      scan: {
+        globInclude: ['**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}', 'app/constants/**/*.ts'],
+      },
+    },
+  },
+
   colorMode: {
     classSuffix: '',
     preference: 'system',
