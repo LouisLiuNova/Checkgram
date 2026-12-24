@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 
 const props = defineProps<{
   open: boolean
@@ -90,14 +97,19 @@ function onFileChange(evt: Event) {
 
         <div class="flex flex-wrap items-center justify-between gap-2">
           <input type="file" accept=".toml,text/plain" class="text-xs" @change="onFileChange">
-          <select v-model="mode" class="h-8 rounded-md border border-input bg-background px-2 text-xs">
-            <option value="merge">
-              合并模式（保留现有其他工作流）
-            </option>
-            <option value="replace">
-              替换模式（完全以导入文件为准）
-            </option>
-          </select>
+          <Select v-model="mode">
+            <SelectTrigger size="sm" aria-label="导入模式" class="w-full sm:w-auto min-w-[228px] bg-background text-xs">
+              <SelectValue placeholder="选择导入模式" />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="merge" class="text-xs">
+                合并模式（保留现有其他工作流）
+              </SelectItem>
+              <SelectItem value="replace" class="text-xs">
+                替换模式（完全以导入文件为准）
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <Textarea

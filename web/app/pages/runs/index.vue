@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import type { WorkflowItem, WorkflowRunItem } from '~/types/api'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { formatDuration, formatShortTime, statusColorClass, statusLabel } from '~/lib/format'
 
 const route = useRoute()
@@ -12,6 +19,8 @@ const loading = ref(true)
 const errorMsg = ref('')
 const workflows = ref<WorkflowItem[]>([])
 
+const ALL_FILTER = '__all__'
+
 const filters = reactive({
   workflow_id: typeof route.query.workflow_id === 'string' ? route.query.workflow_id : '',
   status: typeof route.query.status === 'string' ? route.query.status : '',
@@ -19,6 +28,40 @@ const filters = reactive({
   offset: 0,
   limit: 20,
 })
+
+const workflowFilter = computed({
+  get: () => filters.workflow_id || ALL_FILTER,
+  set: (val: string) => {
+    filters.workflow_id = val === ALL_FILTER ? '' : val
+  },
+})
+
+const statusFilter = computed({
+  get: () => filters.status || ALL_FILTER,
+  set: (val: string) => {
+    filters.status = val === ALL_FILTER ? '' : val
+  },
+})
+
+const triggerFilter = computed({
+  get: () => filters.trigger_type || ALL_FILTER,
+  set: (val: string) => {
+    filters.trigger_type = val === ALL_FILTER ? '' : val
+  },
+})
+
+const statusOptions = [
+  { value: 'success', label: '成功', dotClass: 'bg-success' },
+  { value: 'failure', label: '失败', dotClass: 'bg-destructive' },
+  { value: 'running', label: '运行中', dotClass: 'bg-primary' },
+  { value: 'queued', label: '排队中', dotClass: 'bg-warning' },
+  { value: 'cancelled', label: '已取消', dotClass: 'bg-muted-foreground' },
+]
+
+const triggerOptions = [
+  { value: 'scheduled', label: '定时执行' },
+  { value: 'manual', label: '手动试跑' },
+]
 
 const drawerOpen = ref(false)
 const activeRunId = ref<string | null>(typeof route.query.run === 'string' ? route.query.run : null)
@@ -105,45 +148,48 @@ function nextPage() {
         共 {{ total }} 条记录，点击任意行查看步骤明细。
       </p>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <select v-model="filters.workflow_id" aria-label="筛选工作流" class="h-8 rounded-md border border-input bg-card px-2.5 text-xs">
-          <option value="">
-            全部工作流
-          </option>
-          <option v-for="wf in workflows" :key="wf.id" :value="wf.id">
-            {{ wf.name }}
-          </option>
-        </select>
-        <select v-model="filters.status" aria-label="筛选状态" class="h-8 rounded-md border border-input bg-card px-2.5 text-xs">
-          <option value="">
-            全部状态
-          </option>
-          <option value="success">
-            成功
-          </option>
-          <option value="failure">
-            失败
-          </option>
-          <option value="running">
-            运行中
-          </option>
-          <option value="queued">
-            排队中
-          </option>
-          <option value="cancelled">
-            已取消
-          </option>
-        </select>
-        <select v-model="filters.trigger_type" aria-label="筛选触发方式" class="h-8 rounded-md border border-input bg-card px-2.5 text-xs">
-          <option value="">
-            全部方式
-          </option>
-          <option value="scheduled">
-            定时执行
-          </option>
-          <option value="manual">
-            手动试跑
-          </option>
-        </select>
+        <Select v-model="workflowFilter">
+          <SelectTrigger size="sm" aria-label="筛选工作流" class="min-w-[136px] bg-card text-xs">
+            <SelectValue placeholder="全部工作流" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem :value="ALL_FILTER" class="text-xs">
+              全部工作流
+            </SelectItem>
+            <SelectItem v-for="wf in workflows" :key="wf.id" :value="wf.id" class="text-xs">
+              {{ wf.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select v-model="statusFilter">
+          <SelectTrigger size="sm" aria-label="筛选状态" class="min-w-[116px] bg-card text-xs">
+            <SelectValue placeholder="全部状态" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem :value="ALL_FILTER" class="text-xs">
+              全部状态
+            </SelectItem>
+            <SelectItem v-for="opt in statusOptions" :key="opt.value" :value="opt.value" class="text-xs">
+              <span class="size-1.5 rounded-full shrink-0" :class="opt.dotClass" aria-hidden="true" />
+              <span>{{ opt.label }}</span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select v-model="triggerFilter">
+          <SelectTrigger size="sm" aria-label="筛选触发方式" class="min-w-[116px] bg-card text-xs">
+            <SelectValue placeholder="全部方式" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem :value="ALL_FILTER" class="text-xs">
+              全部方式
+            </SelectItem>
+            <SelectItem v-for="opt in triggerOptions" :key="opt.value" :value="opt.value" class="text-xs">
+              {{ opt.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
     </div>
 

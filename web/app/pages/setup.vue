@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { toast } from 'vue-sonner'
 import type { AuthUser } from '~/types/api'
+import { toast } from 'vue-sonner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 
 definePageMeta({
   layout: 'auth',
@@ -130,15 +137,16 @@ async function handleSubmit() {
 
         <div class="space-y-1.5">
           <Label for="setup-timezone">默认时区</Label>
-          <select
-            id="setup-timezone"
-            v-model="form.timezone"
-            class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option v-for="tz in commonTimezones" :key="tz" :value="tz">
-              {{ tz }}
-            </option>
-          </select>
+          <Select v-model="form.timezone">
+            <SelectTrigger id="setup-timezone" aria-label="默认时区" class="w-full bg-background">
+              <SelectValue placeholder="选择默认时区" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="tz in commonTimezones" :key="tz" :value="tz">
+                {{ tz }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <label v-if="setupStatus?.has_legacy_config" class="flex items-center gap-2 text-sm cursor-pointer pt-1">
