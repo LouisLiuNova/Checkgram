@@ -58,6 +58,9 @@ jobs:
           NUXT_TELEMETRY_DISABLED: "1"
         run: bunx nuxt prepare
 
+      - name: Run frontend unit tests
+        run: bun run test
+
       - name: Type check frontend
         run: bun run typecheck
 

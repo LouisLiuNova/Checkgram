@@ -1,6 +1,6 @@
 # Checkgram Web 面板前端
 
-本目录是 Checkgram v2.0.0 的 Web 控制台前端，基于 **Nuxt 4** + **Vue 3** + **TypeScript** + **shadcn-vue** + **Tailwind CSS 4** + **@unovis/vue** + **@vue-flow/core**（含 `background`、`controls`、`minimap`）+ **elkjs** + **@vite-pwa/nuxt** 构建，使用 **Vitest** 进行前端单元测试，支持亮/暗/跟随系统模式、PWA 安装与移动端自适应。包管理器统一使用 **[Bun](https://bun.com/docs)**。
+本目录是 Checkgram v2.1.0 的 Web 控制台前端，基于 **Nuxt 4** + **Vue 3** + **TypeScript** + **shadcn-vue** + **Tailwind CSS 4** + **@unovis/vue** + **@vue-flow/core**（含 `background`、`controls`、`minimap`）+ **elkjs** + **@vite-pwa/nuxt** 构建，使用 **Vitest** 进行前端单元测试，支持亮/暗/跟随系统模式、PWA 安装与移动端自适应。包管理器统一使用 **[Bun](https://bun.com/docs)**。
 
 ## 目录结构
 
