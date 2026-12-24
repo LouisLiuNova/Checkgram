@@ -42,7 +42,7 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
    CHECKGRAM_DOMAIN=checkgram.example.com
    ACME_EMAIL=admin@example.com
    # 生产部署建议固定 GHCR Release Tag（留空则默认 local 本地源码构建）
-   CHECKGRAM_IMAGE_TAG=v2.0.0
+   CHECKGRAM_IMAGE_TAG=v2.1.0
    # 可选：预设首次初始化口令（不填则启动后从容器日志查看一次性口令）
    # CHECKGRAM_SETUP_TOKEN=your_setup_token
    ```
@@ -72,7 +72,7 @@ Checkgram 是一个可公网自托管的 Telegram 定时工作流服务，提供
 
 ## 镜像发布、升级与回滚
 
-正式部署建议固定 [GHCR 镜像](https://github.com/LouisLiuNova/Checkgram/pkgs/container/checkgram)的 Release Tag（如 `v2.0.0`），避免长期停留于移动的 `latest` 标签。
+正式部署建议固定 [GHCR 镜像](https://github.com/LouisLiuNova/Checkgram/pkgs/container/checkgram)的 Release Tag（如 `v2.1.0`），避免长期停留于移动的 `latest` 标签。
 
 - **升级 / 切换版本**：更新 `.env` 中的 `CHECKGRAM_IMAGE_TAG` 后执行 `pull` 与 `up -d --no-build`；切勿执行 `docker compose down -v`，以免删除 `/data` 数据卷。
 - **从 v1.0.1 升级**：升级前务必备份原 `config.toml`、`.env`、`compose.yaml` 与 `checkgram-data` 卷，完整步骤与回滚方案见 [v2.0 升级与回滚手册](docs/upgrade-v2.md)。
@@ -168,6 +168,7 @@ docker run --rm \
 
 ## 文档索引
 
+- [v2.1.0 发布说明](docs/releases/v2.1.0.md)
 - [v2.0.0 发布说明](docs/releases/v2.0.0.md)
 - [TOML 配置参考](docs/configuration.md)
 - [v2.0 升级与回滚手册](docs/upgrade-v2.md)

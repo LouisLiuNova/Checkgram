@@ -43,6 +43,7 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bunx nuxt prepare
+          bun run test
           bun run typecheck
           bun run generate
           test -f .output/public/index.html

@@ -1,6 +1,6 @@
 # Checkgram TOML 配置参考
 
-Checkgram v2.0.0 在 Web 面板的可视化编辑与原生 CLI（`validate`、`run`、`serve`）及配置导入/导出之间共用同一套 TOML 配置契约。仓库根目录的 [`config.toml`](../config.toml) 是可直接导入或运行的最小示例。
+Checkgram v2.1.0 在 Web 面板的可视化编辑与原生 CLI（`validate`、`run`、`serve`）及配置导入/导出之间共用同一套 TOML 配置契约。仓库根目录的 [`config.toml`](../config.toml) 是可直接导入或运行的最小示例。
 
 配置文件只描述账号别名、目标 Bot、执行时间和工作流步骤；Telegram `api_id`、`api_hash`、手机号、验证码、2FA 密码和 `StringSession` 均不写入此文件。
 

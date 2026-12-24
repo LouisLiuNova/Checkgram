@@ -1,6 +1,6 @@
 # Checkgram 开发指南
 
-本文档面向项目贡献者与本地开发者，说明 v2.0.0 的代码分层、环境变量、CLI 参数、API 路由概览及与 CI 对齐的验证命令。
+本文档面向项目贡献者与本地开发者，说明 v2.1.0 的代码分层、环境变量、CLI 参数、API 路由概览及与 CI 对齐的验证命令。
 
 - 用户与配置指南：[TOML 配置参考](configuration.md)、[v2.0 升级与回滚手册](upgrade-v2.md)
 - 前端专题说明：[web/README.md](../web/README.md)
@@ -32,7 +32,7 @@
 | --- | --- | --- | --- |
 | `CHECKGRAM_DOMAIN` | 无（启用 Caddy 时必填） | `compose.caddy.yaml` / `Caddyfile` | 公网访问域名，用于自动申请 HTTPS 证书并注入 `CHECKGRAM_PUBLIC_URL` |
 | `ACME_EMAIL` | 无（启用 Caddy 时必填） | `compose.caddy.yaml` / `Caddyfile` | Let's Encrypt 证书通知邮箱 |
-| `CHECKGRAM_IMAGE_TAG` | `local` | `compose.yaml` | 容器镜像标签；生产部署建议固定 GHCR Release Tag（如 `v2.0.0`） |
+| `CHECKGRAM_IMAGE_TAG` | `local` | `compose.yaml` | 容器镜像标签；生产部署建议固定 GHCR Release Tag（如 `v2.1.0`） |
 | `CHECKGRAM_PORT` | `58080` | `compose.yaml` | 宿主机仅绑定 `127.0.0.1` 的映射端口 |
 | `CHECKGRAM_SECRET_KEY` | 自动生成 `/data/.master.key` | 后端 `SecretBox` | 数据库敏感字段（`api_hash`、TOTP 密钥等）Fernet 加密主密钥；留空则在 `--data-dir` 自动创建 `0600` 密钥文件 |
 | `CHECKGRAM_SETUP_TOKEN` | 随机生成并打印至日志 | 后端 `SetupTokenManager` | 首次访问 `/setup` 初始化管理员时要求的一次性口令 |
